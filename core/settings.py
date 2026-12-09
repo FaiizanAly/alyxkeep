@@ -3,14 +3,27 @@
 from __future__ import annotations
 
 import json
+import os
+import platform
 from dataclasses import asdict, dataclass, field
 from datetime import datetime
 from pathlib import Path
 from typing import Any
 
-APP_ROOT = Path(__file__).resolve().parent.parent
-DEFAULT_SETTINGS_PATH = APP_ROOT / "settings.json"
-DEFAULT_UNDO_LOG_PATH = APP_ROOT / "undo_log.json"
+
+def get_app_data_dir() -> Path:
+    """Return the per-user writable data directory (%APPDATA%/alyxkeep on Windows)."""
+    if platform.system() == "Windows":
+        appdata = os.environ.get("APPDATA")
+        base = Path(appdata) if appdata else Path.home() / "AppData" / "Roaming"
+    else:
+        base = Path.home() / ".config"
+    return base / "alyxkeep"
+
+
+APP_DATA_DIR = get_app_data_dir()
+DEFAULT_SETTINGS_PATH = APP_DATA_DIR / "settings.json"
+DEFAULT_UNDO_LOG_PATH = APP_DATA_DIR / "undo_log.json"
 
 
 def _to_datetime(value: float | int | datetime) -> datetime:

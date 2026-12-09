@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import queue
 import threading
 from pathlib import Path
 from typing import Callable
@@ -17,6 +18,7 @@ from core.deduplicator import (
 )
 from core.organizer import categorize_file
 from core.settings import SettingsManager, format_date, format_size
+from ui.duplicate_review_window import DuplicateReviewWindow
 from ui.folder_tree import FolderTreeSelector
 from ui.modals import ForceDeleteModal, GuideModal
 from ui.theme import (
@@ -60,8 +62,10 @@ class DuplicatesView(ctk.CTkFrame):
         super().__init__(master, fg_color=BG_MAIN)
         self.settings_manager = settings_manager
         self._groups: list[DuplicateGroup] = []
+        self._review_window: DuplicateReviewWindow | None = None
         self._cancel_event: threading.Event | None = None
         self._scan_thread: threading.Thread | None = None
+        self._scan_queue: queue.Queue[tuple] = queue.Queue()
         self._thumb_refs: list[ctk.CTkImage] = []
 
         # Track per-group and per-entry UI widgets for instant updates
@@ -169,6 +173,23 @@ class DuplicatesView(ctk.CTkFrame):
             command=self._cancel_scan,
         )
         self._cancel_btn.pack(side="left", padx=(8, 0))
+
+        self._review_btn = ctk.CTkButton(
+            top_ctrl,
+            text="Open Review Window (0 groups)",
+            width=210,
+            height=34,
+            corner_radius=8,
+            fg_color=BG_MAIN,
+            hover_color=BG_HOVER,
+            border_width=1,
+            border_color=ACCENT,
+            text_color=ACCENT,
+            font=font(12, "bold"),
+            state="disabled",
+            command=self.open_review_window,
+        )
+        self._review_btn.pack(side="left", padx=(8, 0))
 
         self._force_delete_btn = ctk.CTkButton(
             top_ctrl,
@@ -331,6 +352,7 @@ class DuplicatesView(ctk.CTkFrame):
         self._status_label.configure(text="Starting scan...")
 
         self._cancel_event = threading.Event()
+        self._scan_queue = queue.Queue()
         s = self.settings_manager.settings
 
         def worker() -> None:
@@ -339,18 +361,38 @@ class DuplicatesView(ctk.CTkFrame):
                     checked_folders=checked,
                     auto_select_rule=s.auto_select_rule,
                     preferred_folder=s.preferred_folder,
-                    progress_callback=lambda frac, msg: self.after(
-                        0, self._update_progress, frac, msg
-                    ),
+                    progress_callback=lambda frac, msg: self._scan_queue.put(("progress", frac, msg)),
                     cancel_event=self._cancel_event,
                 )
                 cancelled = self._cancel_event.is_set() if self._cancel_event else False
-                self.after(0, self._on_scan_finished, groups, cancelled)
+                self._scan_queue.put(("done", groups, cancelled))
             except Exception as exc:  # noqa: BLE001
-                self.after(0, self._on_scan_error, str(exc))
+                self._scan_queue.put(("error", str(exc)))
 
         self._scan_thread = threading.Thread(target=worker, daemon=True)
         self._scan_thread.start()
+        self.after(40, self._poll_scan_queue)
+
+    def _poll_scan_queue(self) -> None:
+        if not self.winfo_exists():
+            return
+        finished = False
+        while True:
+            try:
+                item = self._scan_queue.get_nowait()
+            except queue.Empty:
+                break
+            kind = item[0]
+            if kind == "progress":
+                self._update_progress(item[1], item[2])
+            elif kind == "done":
+                self._on_scan_finished(item[1], item[2])
+                finished = True
+            elif kind == "error":
+                self._on_scan_error(item[1])
+                finished = True
+        if not finished:
+            self.after(40, self._poll_scan_queue)
 
     def _on_scan_error(self, message: str) -> None:
         self._scan_btn.configure(state="normal")
@@ -377,6 +419,28 @@ class DuplicatesView(ctk.CTkFrame):
 
         self._groups = groups
         self._render_results()
+        if self._groups:
+            self.open_review_window()
+
+    def open_review_window(self) -> None:
+        """Open (or focus) the dedicated two-column Duplicate Review Window."""
+        if not self._groups:
+            return
+        if self._review_window is not None and self._review_window.winfo_exists():
+            self._review_window.focus_force()
+            return
+        self._review_window = DuplicateReviewWindow(
+            self.winfo_toplevel(),
+            groups=self._groups,
+            settings_manager=self.settings_manager,
+            on_groups_updated=self._on_review_updated,
+        )
+
+    def _on_review_updated(self, groups: list[DuplicateGroup], status_message: str) -> None:
+        self._groups = groups
+        self._render_results()
+        if status_message:
+            self._status_label.configure(text=status_message)
 
     def _render_results(self) -> None:
         for w in self._results_scroll.winfo_children():
@@ -551,6 +615,12 @@ class DuplicatesView(ctk.CTkFrame):
     def _update_summary_state(self) -> None:
         total_recoverable = sum(g.recoverable_bytes for g in self._groups)
         self._space_label.configure(text=f"{format_size(total_recoverable)} will be freed")
+
+        group_count = len(self._groups)
+        self._review_btn.configure(
+            text=f"Open Review Window ({group_count} groups)",
+            state="normal" if group_count > 0 else "disabled",
+        )
 
         has_deletes = any(not e.keep for g in self._groups for e in g.entries)
         any_all_delete = any(g.all_marked_delete for g in self._groups)

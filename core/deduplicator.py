@@ -255,6 +255,8 @@ def apply_auto_select(
             path_str = str(entry.path)
             if rule == "newest":
                 return (-entry.modified_ts, len(path_str), path_str)
+            if rule == "shortest_path":
+                return (len(path_str), entry.modified_ts, path_str)
             if rule == "preferred_folder" and pref_path is not None:
                 try:
                     in_pref = 0 if entry.path.resolve().is_relative_to(pref_path) else 1

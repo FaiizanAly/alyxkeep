@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import os
 from pathlib import Path
 from tkinter import filedialog
 from typing import Callable
@@ -20,6 +21,14 @@ from ui.theme import (
     TEXT_SECONDARY,
     font,
 )
+
+
+def _norm_path_key(path: Path) -> str:
+    """Return a normalized, case-insensitive (on Windows) resolved path key."""
+    try:
+        return os.path.normcase(str(path.resolve()))
+    except OSError:
+        return os.path.normcase(str(path))
 
 
 class _TreeNode:
@@ -140,7 +149,7 @@ class FolderTreeSelector(ctk.CTkFrame):
     def load_state(self, roots: list[str], checked: list[str]) -> None:
         """Restore persisted roots and checked folder paths."""
         self._roots.clear()
-        self._saved_checked = {str(Path(p)) for p in checked}
+        self._saved_checked = {_norm_path_key(Path(p)) for p in checked}
         self._has_saved_checked = True
 
         for raw in roots:
@@ -154,7 +163,7 @@ class FolderTreeSelector(ctk.CTkFrame):
     def _apply_saved_checks(self, node: _TreeNode) -> None:
         """Recursively apply persisted check states to a node and loaded children."""
         if self._has_saved_checked:
-            node.checked = str(node.path) in self._saved_checked
+            node.checked = _norm_path_key(node.path) in self._saved_checked
         node.load_children()
         for child in node.children:
             self._apply_saved_checks(child)
@@ -162,26 +171,26 @@ class FolderTreeSelector(ctk.CTkFrame):
     def _prompt_add_folder(self) -> None:
         """Open OS directory picker and add the selected root folder."""
         selected = filedialog.askdirectory(title="Select Folder")
-        if not selected:
-            return
-        folder = Path(selected)
-        if not folder.is_dir():
-            return
+        if selected:
+            self.add_folder(Path(selected))
 
-        # Avoid duplicate root entries
-        resolved = folder.resolve()
+    def add_folder(self, folder: Path) -> bool:
+        """Add a root folder and mark it and all its subfolders as checked."""
+        folder = Path(folder)
+        if not folder.is_dir():
+            return False
+
+        resolved_key = _norm_path_key(folder)
         for existing in self._roots:
-            try:
-                if existing.path.resolve() == resolved:
-                    return
-            except OSError:
-                continue
+            if _norm_path_key(existing.path) == resolved_key:
+                return False
 
         node = _TreeNode(folder, depth=0, is_root=True)
         self._populate_all_checked(node, checked=True)
         self._roots.append(node)
         self._render_tree()
         self._notify_change()
+        return True
 
     def _populate_all_checked(self, node: _TreeNode, checked: bool) -> None:
         """Recursively load subfolders and set their checked state."""

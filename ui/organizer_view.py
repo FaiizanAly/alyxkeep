@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import queue
 import threading
 from pathlib import Path
 from tkinter import filedialog
@@ -47,6 +48,7 @@ class OrganizerView(ctk.CTkFrame):
         self.settings_manager = settings_manager
         self._plan: list[OrganizePlanItem] = []
         self._cancel_event: threading.Event | None = None
+        self._org_queue: queue.Queue[tuple] = queue.Queue()
         self._build_ui()
 
     def _build_ui(self) -> None:
@@ -404,6 +406,7 @@ class OrganizerView(ctk.CTkFrame):
         self._undo_btn.configure(state="disabled")
         self._progress.set(0)
         self._cancel_event = threading.Event()
+        self._org_queue = queue.Queue()
 
         plan_snapshot = list(self._plan)
 
@@ -412,16 +415,36 @@ class OrganizerView(ctk.CTkFrame):
                 completed, errors = execute_organize(
                     plan=plan_snapshot,
                     mode=mode,
-                    progress_callback=lambda frac, msg: self.after(
-                        0, self._update_progress, frac, msg
-                    ),
+                    progress_callback=lambda frac, msg: self._org_queue.put(("progress", frac, msg)),
                     cancel_event=self._cancel_event,
                 )
-                self.after(0, self._on_organize_finished, completed, errors, mode)
+                self._org_queue.put(("done", completed, errors, mode))
             except Exception as exc:  # noqa: BLE001
-                self.after(0, self._on_organize_error, str(exc))
+                self._org_queue.put(("error", str(exc)))
 
         threading.Thread(target=worker, daemon=True).start()
+        self.after(40, self._poll_org_queue)
+
+    def _poll_org_queue(self) -> None:
+        if not self.winfo_exists():
+            return
+        finished = False
+        while True:
+            try:
+                item = self._org_queue.get_nowait()
+            except queue.Empty:
+                break
+            kind = item[0]
+            if kind == "progress":
+                self._update_progress(item[1], item[2])
+            elif kind == "done":
+                self._on_organize_finished(item[1], item[2], item[3])
+                finished = True
+            elif kind == "error":
+                self._on_organize_error(item[1])
+                finished = True
+        if not finished:
+            self.after(40, self._poll_org_queue)
 
     def _on_organize_error(self, message: str) -> None:
         self._preview_btn.configure(state="normal")
