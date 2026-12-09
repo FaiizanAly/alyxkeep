@@ -1,16 +1,22 @@
 <div align="center">
 
-# 🧹 alyxkeep
-<sub>by alyxfai</sub>
+<img src="logo/alyxkeep_logo.png" alt="alyxkeep logo" width="96" />
 
-<br>
+# alyxkeep
 
-**Organize scattered files and remove exact duplicates — 100% safe and runs entirely on your local computer.**
+**A fast, 100% offline desktop utility for Windows to find exact duplicate files and organize cluttered folders safely.**
 
 ![Python](https://img.shields.io/badge/Python-3.10%2B-0071E3?style=flat-square)
-![Platform](https://img.shields.io/badge/Windows%2011-Supported-0071E3?style=flat-square)
-![Privacy](https://img.shields.io/badge/100%25%20Local-Offline%20%26%20Private-34C759?style=flat-square)
-![License](https://img.shields.io/badge/License-MIT-34C759?style=flat-square)
+![CustomTkinter](https://img.shields.io/badge/UI-CustomTkinter-0071E3?style=flat-square)
+![Windows 11](https://img.shields.io/badge/Windows%2011-Supported-0071E3?style=flat-square)
+![Offline](https://img.shields.io/badge/100%25%20Offline-Zero%20Uploads-34C759?style=flat-square)
+![Version](https://img.shields.io/badge/Release-v1.0.0-1D1D1F?style=flat-square)
+
+<p align="center">
+  <a href="https://github.com/FaiizanAly/alyxkeep/releases/download/v1.0.0/alyxkeep-v1.0.0-windows.zip">
+    <img src="https://img.shields.io/badge/Download_for_Windows-v1.0.0_(.zip)-0071E3?style=for-the-badge&logo=windows&logoColor=white" alt="Download alyxkeep v1.0.0 for Windows" />
+  </a>
+</p>
 
 </div>
 
@@ -18,95 +24,96 @@
 
 ## ✨ What is alyxkeep?
 
-Photos, videos, and documents pile up across dozens of messy folders. **alyxkeep** is a clean, lightweight desktop app that helps you declutter and organize your storage—**without ever touching a folder you did not select.**
+Photos, videos, and documents easily pile up across messy folders over time. **alyxkeep** is a lightweight Windows desktop utility that scans only the folders you select to solve two everyday problems—with zero cloud uploads:
 
-### 🔒 100% Safe & Runs Entirely on Your Local Computer
-- **Zero Cloud Uploads:** Your personal photos, videos, and documents never leave your machine.
-- **100% Offline:** No internet required, no accounts, no telemetry, and no external servers.
-- **You Stay in Control:** Nothing is ever deleted or moved automatically without your explicit preview and confirmation.
+1. **Find & Clean Exact Duplicates** — Detect identical files even if they were renamed across different folders.
+2. **Auto-Organize Messy Folders** — Sort scattered files by file type with a mandatory preview and one-click undo.
 
 ---
 
-## 🧰 Two Tools in One Clean App
+## 🚀 Key Features
 
-### 🔍 Duplicates
-Finds files that are **byte-for-byte identical, even when their filenames are completely different** (e.g., `IMG_001.jpg` vs. `copy_final.jpg`).
-
-- Compares real file content (SHA-256 hash), not filenames
-- Works across **Photos, Videos, Documents**, and all other file types
-- Groups every identical copy with thumbnail previews, full folder paths, sizes, and dates
-- Smartly suggests which copy to **Keep** (oldest by default) while letting you override any choice
-- Sends deleted files to your **Recycle Bin / Trash** so you can recover them anytime
-
-### 📂 Organizer
-Consolidates scattered files from selected folders into clean **Photos, Videos, Documents, Audio, Archives,** and **Others** directories.
-
-- **Copy** or **Move** mode — your choice
-- Mandatory **Preview** shows exact source-to-destination paths before anything runs
-- Same-name files are automatically renamed (`photo_1.jpg`), never overwritten
-- One-click **Undo** restores moved files back to their original folders
+- 🔍 **Content-Based Duplicate Finder:** Uses a 3-stage pipeline (**Exact File Size → 64 KB Partial SHA-256 → Full SHA-256**) to detect identical files regardless of filename or folder location.
+- 🖼️ **Dedicated Grid Review Window:** Opens a responsive, macOS-inspired multi-column thumbnail grid (`64x64` async previews) with group-level and individual checkboxes, auto-select presets (`Keep Oldest`, `Keep Newest`, `Keep Shortest Path`), and live recoverable space tracking.
+- 🗂️ **Smart File Organizer:** Sorts cluttered directories into `Photos`, `Videos`, `Documents`, `Audio`, `Archives`, and `Others` with a mandatory `Preview` table, `Copy` or `Move` modes, collision-safe auto-renaming (`file_1.jpg`), and one-click JSON `Undo`.
+- 🛡️ **Privacy & Safety First:** 100% local on-device execution (zero internet or cloud uploads), default Recycle Bin deletion (`send2trash`), last-copy protection warning, and 2-step `Force Delete` confirmation.
+- ✨ **Minimal Apple-Inspired Light UI:** Clean, distraction-free interface built with CustomTkinter and Pillow.
 
 ---
 
-## 🛡️ Safety Guarantees
+## ⚡ Quick Start — Option 1: Windows `.exe` (No Python Required)
 
-| Protection | How it keeps your files safe |
-| :--- | :--- |
-| **100% Local Processing** | Everything runs offline on your own CPU and disk |
-| **Strict Folder Scope** | Only folders and subfolders you explicitly check are scanned |
-| **Recycle Bin Default** | Deleted files go to the OS Recycle Bin (permanent delete is off by default) |
-| **Last-Copy Guardrail** | Standard Delete locks automatically if all copies of a file are selected; **Force Delete** requires typing `DELETE` |
-| **Live File Verification** | Skips any file modified after the scan finished |
-| **Zero Overwrites** | Automatic safe renaming prevents accidental file replacement |
+1. [**Click here to download `alyxkeep-v1.0.0-windows.zip`**](https://github.com/FaiizanAly/alyxkeep/releases/download/v1.0.0/alyxkeep-v1.0.0-windows.zip) directly (or browse all builds on the [**Releases**](https://github.com/FaiizanAly/alyxkeep/releases) page).
+2. Extract the `.zip` archive to any folder on your PC.
+3. Double-click **`alyxkeep.exe`** to launch the app immediately.
+
+> **Note:** For new open-source builds, Windows SmartScreen may show *"Windows protected your PC"*. Click **More info → Run anyway** to proceed.
 
 ---
 
-## 🚀 Get Started
+## 🛠️ Developer Setup — Option 2: Run from Source / Build `.exe`
 
-### 🪟 Windows 11 (Recommended)
-1. Install [Python 3.10+](https://www.python.org/downloads/) and make sure to tick **Add python.exe to PATH**
-2. Click **Code → Download ZIP** on this repository and extract it
-3. Double-click **`setup_and_run.bat`** to install dependencies and launch **alyxkeep**
+Run **alyxkeep** directly from source on Windows 11:
 
-Want a standalone desktop `.exe`? Double-click **`build_exe.bat`** to generate `dist\alyxkeep\alyxkeep.exe`.
-
-> **Note:** Windows SmartScreen may show *"Windows protected your PC"* for new open-source builds. Click **More info → Run anyway**.
-
-### 🍎 macOS / 🐧 Linux (Experimental)
 ```bash
 git clone https://github.com/FaiizanAly/alyxkeep.git
 cd alyxkeep
-python3 -m venv .venv && source .venv/bin/activate
-pip install -r requirements.txt
+python -m venv .venv
+.venv\Scripts\activate
+python -m pip install -r requirements.txt
 python main.py
+```
+
+To build the standalone Windows executable (`dist\alyxkeep\alyxkeep.exe`):
+
+```bash
+python -m pip install pyinstaller
+python -m PyInstaller --noconfirm --noconsole --windowed --name "alyxkeep" --icon="logo\alyxkeep.ico" --add-data "logo;logo" --collect-all customtkinter main.py
+```
+
+*(You can also double-click `build_exe.bat` to automate the virtual environment setup and PyInstaller build.)*
+
+---
+
+## 📁 Project Architecture
+
+```text
+alyxkeep/
+├── main.py                        # Entry point & Windows AppUserModelID setup
+├── utils.py                       # Resource path resolver (PyInstaller-safe) & window icon helper
+├── build_exe.bat                  # One-click Windows PyInstaller build script
+├── setup_and_run.bat              # One-click venv setup & launch script
+├── requirements.txt               # Dependencies (customtkinter, Pillow, send2trash)
+├── logo/
+│   ├── alyxkeep_logo.png          # App logo (source PNG)
+│   └── alyxkeep.ico               # Multi-size Windows icon (16px–256px)
+├── core/
+│   ├── deduplicator.py            # 3-stage size + SHA-256 duplicate engine & safe delete
+│   ├── organizer.py               # File categorization, preview builder, collision-safe move/copy & undo
+│   └── settings.py                # JSON settings persistence & US English formatters
+├── ui/
+│   ├── app.py                     # Main window & sidebar navigation
+│   ├── duplicates_view.py         # Duplicate scanner & persistent reopen summary card
+│   ├── duplicate_review_window.py # Compact multi-column grid review window with pagination
+│   ├── organizer_view.py          # File organizer UI with preview table & undo
+│   ├── folder_tree.py             # Expandable folder & subfolder checkbox tree
+│   ├── modals.py                  # Guide, Settings, Force Delete & Developer Credits modals
+│   ├── perf.py                    # Async thumbnail LRU cache, tooltips & smooth scrolling
+│   └── theme.py                   # Apple Light Mode color palette & typography
+└── tests/
+    └── test_core.py               # Unit tests for core deduplicator, organizer & settings
 ```
 
 ---
 
 <details>
-<summary>🛠️ Developer Architecture & Folder Structure</summary>
+<summary>👨‍💻 Developer & Credits</summary>
 
-```text
-alyxkeep/
-├── main.py                  # Application entry point
-├── setup_and_run.bat        # Windows 11 one-click venv setup & launch script
-├── build_exe.bat            # Windows 11 PyInstaller build script (dist\alyxkeep\alyxkeep.exe)
-├── requirements.txt         # Runtime dependencies (customtkinter, Pillow, send2trash)
-├── LICENSE                  # MIT License
-├── README.md                # Documentation
-├── core/
-│   ├── __init__.py
-│   ├── deduplicator.py      # Two-stage size + SHA-256 engine, auto-select, safe delete
-│   ├── organizer.py         # Extension categorization, preview builder, collision-safe copy/move, undo log
-│   └── settings.py          # settings.json persistence, US English date & size formatters
-└── ui/
-    ├── __init__.py
-    ├── theme.py             # Apple-inspired Light Mode palette & cross-platform font helper
-    ├── app.py               # Main window, 220px sidebar navigation, isolated tool views
-    ├── folder_tree.py       # Expandable checkbox subfolder tree selector
-    ├── duplicates_view.py   # Duplicates Finder UI, thumbnails, live recoverable space, guardrails
-    ├── organizer_view.py    # Organizer UI, mandatory preview table, Copy/Move & Undo controls
-    └── modals.py            # Guide, Settings, Developer Credits (animated ❤️), and Force Delete modals
-```
+Created by **Faizan Ali** (`alyxfai`)
+
+- **GitHub:** [github.com/FaiizanAly](https://github.com/FaiizanAly)
+- **LinkedIn:** [linkedin.com/in/faiizanaly](https://www.linkedin.com/in/faiizanaly/)
+- **Instagram:** [instagram.com/faiizanaly](https://instagram.com/faiizanaly)
+- **X (Twitter):** [x.com/faiizanaly](https://x.com/faiizanaly)
 
 </details>
