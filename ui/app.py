@@ -8,6 +8,7 @@ from core.settings import SettingsManager
 from ui.duplicates_view import DuplicatesView
 from ui.modals import DeveloperModal, GuideModal, SettingsModal
 from ui.organizer_view import OrganizerView
+from utils import apply_window_icon
 from ui.theme import (
     ACCENT,
     ACCENT_HOVER,
@@ -32,6 +33,7 @@ class AlyxkeepApp(ctk.CTk):
         self.title("alyxkeep")
         self.geometry("1160x740")
         self.minsize(960, 620)
+        apply_window_icon(self, is_root=True)
 
         self.settings_manager = SettingsManager()
         self._active_tab = "duplicates"

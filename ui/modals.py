@@ -10,6 +10,7 @@ from typing import Callable
 import customtkinter as ctk
 
 from core.settings import SettingsManager
+from utils import apply_window_icon
 from ui.theme import (
     ACCENT,
     ACCENT_HOVER,
@@ -35,6 +36,7 @@ class _BaseModal(ctk.CTkToplevel):
         self.resizable(False, False)
         self.transient(parent)
         self.grab_set()
+        apply_window_icon(self)
 
         parent.update_idletasks()
         px = parent.winfo_rootx()

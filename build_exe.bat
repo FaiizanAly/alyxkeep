@@ -13,7 +13,7 @@ pip install -r requirements.txt
 pip install pyinstaller
 
 echo Building alyxkeep.exe...
-pyinstaller --noconfirm --windowed --name alyxkeep --collect-all customtkinter main.py
+pyinstaller --noconfirm --noconsole --windowed --name "alyxkeep" --icon="logo\alyxkeep.ico" --add-data "logo;logo" --collect-all customtkinter main.py
 if errorlevel 1 (
     echo Build failed.
     pause

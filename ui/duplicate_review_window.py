@@ -21,6 +21,7 @@ from core.organizer import categorize_file
 from core.settings import SettingsManager, format_date, format_size
 from ui.modals import ForceDeleteModal
 from ui.perf import AsyncThumbnailManager, attach_tooltip, bind_smooth_mousewheel
+from utils import apply_window_icon
 from ui.theme import (
     ACCENT,
     ACCENT_HOVER,
@@ -89,6 +90,7 @@ class DuplicateReviewWindow(ctk.CTkToplevel):
         self.minsize(960, 620)
         self.transient(parent)
         self.grab_set()
+        apply_window_icon(self)
 
         width, height = 1200, 760
         parent.update_idletasks()
