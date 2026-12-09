@@ -329,7 +329,13 @@ class OrganizerView(ctk.CTkFrame):
         self.settings_manager.settings.organizer_destination = str(dest)
         self.settings_manager.save()
 
-        self._plan = build_organize_preview(checked, dest)
+        try:
+            self._plan = build_organize_preview(checked, dest)
+        except ValueError as exc:
+            self._invalidate_preview()
+            self._status_label.configure(text=str(exc))
+            self._show_empty_table(str(exc))
+            return
         self._render_preview_table()
 
     def _render_preview_table(self) -> None:
@@ -402,17 +408,27 @@ class OrganizerView(ctk.CTkFrame):
         plan_snapshot = list(self._plan)
 
         def worker() -> None:
-            completed, errors = execute_organize(
-                plan=plan_snapshot,
-                mode=mode,
-                progress_callback=lambda frac, msg: self.after(
-                    0, self._update_progress, frac, msg
-                ),
-                cancel_event=self._cancel_event,
-            )
-            self.after(0, self._on_organize_finished, completed, errors, mode)
+            try:
+                completed, errors = execute_organize(
+                    plan=plan_snapshot,
+                    mode=mode,
+                    progress_callback=lambda frac, msg: self.after(
+                        0, self._update_progress, frac, msg
+                    ),
+                    cancel_event=self._cancel_event,
+                )
+                self.after(0, self._on_organize_finished, completed, errors, mode)
+            except Exception as exc:  # noqa: BLE001
+                self.after(0, self._on_organize_error, str(exc))
 
         threading.Thread(target=worker, daemon=True).start()
+
+    def _on_organize_error(self, message: str) -> None:
+        self._preview_btn.configure(state="normal")
+        self._start_btn.configure(state="normal" if self._plan else "disabled")
+        self._undo_btn.configure(state="normal" if has_undo_log() else "disabled")
+        self._progress.set(0)
+        self._status_label.configure(text=f"Organize error: {message}")
 
     def _update_progress(self, fraction: float, message: str) -> None:
         self._progress.set(max(0.0, min(1.0, fraction)))

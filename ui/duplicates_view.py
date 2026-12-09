@@ -334,20 +334,29 @@ class DuplicatesView(ctk.CTkFrame):
         s = self.settings_manager.settings
 
         def worker() -> None:
-            groups = find_duplicates(
-                checked_folders=checked,
-                auto_select_rule=s.auto_select_rule,
-                preferred_folder=s.preferred_folder,
-                progress_callback=lambda frac, msg: self.after(
-                    0, self._update_progress, frac, msg
-                ),
-                cancel_event=self._cancel_event,
-            )
-            cancelled = self._cancel_event.is_set() if self._cancel_event else False
-            self.after(0, self._on_scan_finished, groups, cancelled)
+            try:
+                groups = find_duplicates(
+                    checked_folders=checked,
+                    auto_select_rule=s.auto_select_rule,
+                    preferred_folder=s.preferred_folder,
+                    progress_callback=lambda frac, msg: self.after(
+                        0, self._update_progress, frac, msg
+                    ),
+                    cancel_event=self._cancel_event,
+                )
+                cancelled = self._cancel_event.is_set() if self._cancel_event else False
+                self.after(0, self._on_scan_finished, groups, cancelled)
+            except Exception as exc:  # noqa: BLE001
+                self.after(0, self._on_scan_error, str(exc))
 
         self._scan_thread = threading.Thread(target=worker, daemon=True)
         self._scan_thread.start()
+
+    def _on_scan_error(self, message: str) -> None:
+        self._scan_btn.configure(state="normal")
+        self._cancel_btn.configure(state="disabled")
+        self._progress.set(0)
+        self._status_label.configure(text=f"Scan error: {message}")
 
     def _cancel_scan(self) -> None:
         if self._cancel_event:

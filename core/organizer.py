@@ -69,13 +69,38 @@ def resolve_unique_target(target_path: Path, reserved: set[Path] | None = None) 
     return candidate
 
 
+def validate_destination(
+    checked_folders: Iterable[Path],
+    destination_dir: Path,
+) -> str | None:
+    """Return an error message if destination is inside any checked source folder."""
+    try:
+        resolved_dest = Path(destination_dir).resolve()
+    except OSError as exc:
+        return f"Invalid destination folder: {exc}"
+
+    for raw_folder in checked_folders:
+        try:
+            resolved_src = Path(raw_folder).resolve()
+        except OSError:
+            continue
+        if resolved_dest == resolved_src or resolved_dest.is_relative_to(resolved_src):
+            return "Destination folder cannot be inside a selected source folder."
+    return None
+
+
 def build_organize_preview(
     checked_folders: Iterable[Path],
     destination_dir: Path,
 ) -> list[OrganizePlanItem]:
     """Build a collision-safe preview of files to organize from checked folders."""
+    checked_list = list(checked_folders)
+    err = validate_destination(checked_list, destination_dir)
+    if err:
+        raise ValueError(err)
+
     dest = Path(destination_dir)
-    entries = collect_files_from_checked_folders(checked_folders)
+    entries = collect_files_from_checked_folders(checked_list)
     plan: list[OrganizePlanItem] = []
     reserved_targets: set[Path] = set()
 

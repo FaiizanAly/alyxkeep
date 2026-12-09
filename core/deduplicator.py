@@ -48,6 +48,7 @@ class DuplicateGroup:
 def collect_files_from_checked_folders(
     checked_folders: Iterable[Path],
     cancel_event: threading.Event | None = None,
+    errors_out: list[tuple[Path, str]] | None = None,
 ) -> list[FileEntry]:
     """Collect regular files strictly inside the explicitly checked folders."""
     entries: list[FileEntry] = []
@@ -60,7 +61,9 @@ def collect_files_from_checked_folders(
         folder = Path(raw_folder)
         try:
             resolved_dir = folder.resolve()
-        except OSError:
+        except OSError as exc:
+            if errors_out is not None:
+                errors_out.append((folder, str(exc)))
             continue
         if resolved_dir in seen_dirs or not resolved_dir.is_dir():
             continue
@@ -87,7 +90,9 @@ def collect_files_from_checked_folders(
                     )
                 except OSError:
                     continue
-        except OSError:
+        except OSError as exc:
+            if errors_out is not None:
+                errors_out.append((resolved_dir, str(exc)))
             continue
 
     return entries
@@ -140,9 +145,17 @@ def find_duplicates(
     if progress_callback:
         progress_callback(0.05, "Scanning checked folders...")
 
-    all_files = collect_files_from_checked_folders(checked_folders, cancel_event)
+    folder_errors: list[tuple[Path, str]] = []
+    all_files = collect_files_from_checked_folders(
+        checked_folders,
+        cancel_event=cancel_event,
+        errors_out=folder_errors,
+    )
     if cancel_event and cancel_event.is_set():
         return []
+    if not all_files and folder_errors:
+        first_path, first_err = folder_errors[0]
+        raise PermissionError(f"Cannot read {first_path}: {first_err}")
 
     if progress_callback:
         progress_callback(0.15, f"Grouping {len(all_files)} files by size...")
