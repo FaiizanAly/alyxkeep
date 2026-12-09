@@ -412,15 +412,13 @@ class DeveloperModal(_BaseModal):
         self._animate_heartbeat()
 
     def _animate_heartbeat(self) -> None:
-        """Gentle heartbeat pulse on the ❤️ icon."""
+        """Gentle heartbeat pulse on the ❤️ icon (low-CPU 600ms interval)."""
         if not self.winfo_exists():
             return
-        sizes = (15, 19, 16, 18, 15, 15, 15, 15)
-        delays = (140, 140, 140, 180, 220, 220, 220, 320)
-        idx = self._pulse_step % len(sizes)
-        self._heart_label.configure(font=font(sizes[idx], "bold"))
+        size = 18 if self._pulse_step % 2 == 0 else 15
+        self._heart_label.configure(font=font(size, "bold"))
         self._pulse_step += 1
-        self._pulse_job = self.after(delays[idx], self._animate_heartbeat)
+        self._pulse_job = self.after(600, self._animate_heartbeat)
 
     def _on_close(self) -> None:
         if self._pulse_job is not None:
@@ -428,6 +426,7 @@ class DeveloperModal(_BaseModal):
                 self.after_cancel(self._pulse_job)
             except Exception:  # noqa: BLE001
                 pass
+            self._pulse_job = None
         self.destroy()
 
 

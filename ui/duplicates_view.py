@@ -5,10 +5,8 @@ from __future__ import annotations
 import queue
 import threading
 from pathlib import Path
-from typing import Callable
 
 import customtkinter as ctk
-from PIL import Image, ImageOps
 
 from core.deduplicator import (
     DuplicateGroup,
@@ -16,8 +14,7 @@ from core.deduplicator import (
     delete_entries,
     find_duplicates,
 )
-from core.organizer import categorize_file
-from core.settings import SettingsManager, format_date, format_size
+from core.settings import SettingsManager, format_size
 from ui.duplicate_review_window import DuplicateReviewWindow
 from ui.folder_tree import FolderTreeSelector
 from ui.modals import ForceDeleteModal, GuideModal
@@ -32,23 +29,10 @@ from ui.theme import (
     DANGER,
     DANGER_HOVER,
     DANGER_SOFT,
-    SUCCESS,
-    SUCCESS_SOFT,
     TEXT_PRIMARY,
     TEXT_SECONDARY,
     font,
 )
-
-IMAGE_EXTS = {".jpg", ".jpeg", ".png", ".gif", ".bmp", ".webp", ".tiff", ".tif", ".ico"}
-
-BADGE_MAP = {
-    "Photos": ("IMG", "#0071E3"),
-    "Videos": ("VID", "#AF52DE"),
-    "Documents": ("DOC", "#FF9500"),
-    "Audio": ("AUD", "#34C759"),
-    "Archives": ("ARC", "#5856D6"),
-    "Others": ("FILE", "#6E6E73"),
-}
 
 
 class DuplicatesView(ctk.CTkFrame):
@@ -66,11 +50,6 @@ class DuplicatesView(ctk.CTkFrame):
         self._cancel_event: threading.Event | None = None
         self._scan_thread: threading.Thread | None = None
         self._scan_queue: queue.Queue[tuple] = queue.Queue()
-        self._thumb_refs: list[ctk.CTkImage] = []
-
-        # Track per-group and per-entry UI widgets for instant updates
-        self._group_warnings: dict[int, ctk.CTkLabel] = {}
-        self._entry_buttons: dict[tuple[int, int], ctk.CTkButton] = {}
 
         self._build_ui()
 
@@ -254,15 +233,15 @@ class DuplicatesView(ctk.CTkFrame):
         )
         self._status_label.pack(side="right")
 
-        # Results Scroll Area
-        self._results_scroll = ctk.CTkScrollableFrame(
+        # Persistent Reopen / Summary Area (replaces cramped inline list)
+        self._summary_area = ctk.CTkFrame(
             self,
             fg_color=BG_MAIN,
             corner_radius=12,
             border_width=1,
             border_color=BORDER,
         )
-        self._results_scroll.pack(fill="both", expand=True, padx=24, pady=(0, 20))
+        self._summary_area.pack(fill="both", expand=True, padx=24, pady=(0, 20))
         self._show_empty_results("Add folders above and click 'Scan for Duplicates' to begin.")
 
     def _build_welcome_card(self) -> None:
@@ -326,17 +305,14 @@ class DuplicatesView(ctk.CTkFrame):
         self.settings_manager.save()
 
     def _show_empty_results(self, message: str) -> None:
-        for w in self._results_scroll.winfo_children():
+        for w in self._summary_area.winfo_children():
             w.destroy()
-        self._thumb_refs.clear()
-        self._group_warnings.clear()
-        self._entry_buttons.clear()
         ctk.CTkLabel(
-            self._results_scroll,
+            self._summary_area,
             text=message,
             font=font(13),
             text_color=TEXT_SECONDARY,
-        ).pack(pady=48)
+        ).place(relx=0.5, rely=0.5, anchor="center")
 
     def _start_scan(self) -> None:
         checked = self.folder_tree.get_checked_folders()
@@ -443,172 +419,72 @@ class DuplicatesView(ctk.CTkFrame):
             self._status_label.configure(text=status_message)
 
     def _render_results(self) -> None:
-        for w in self._results_scroll.winfo_children():
+        for w in self._summary_area.winfo_children():
             w.destroy()
-        self._thumb_refs.clear()
-        self._group_warnings.clear()
-        self._entry_buttons.clear()
 
         if not self._groups:
             self._show_empty_results("No exact duplicate files were found in the checked folders.")
             self._update_summary_state()
             return
 
-        for g_idx, group in enumerate(self._groups):
-            card = ctk.CTkFrame(
-                self._results_scroll,
-                fg_color=BG_CARD,
-                corner_radius=12,
-                border_width=1,
-                border_color=BORDER,
-            )
-            card.pack(fill="x", padx=10, pady=8)
+        group_count = len(self._groups)
+        delete_count = sum(1 for g in self._groups for e in g.entries if not e.keep)
+        total_recoverable = sum(g.recoverable_bytes for g in self._groups)
+        group_word = "Group" if group_count == 1 else "Groups"
+        file_word = "file" if delete_count == 1 else "files"
 
-            # Group header
-            g_head = ctk.CTkFrame(card, fg_color="transparent")
-            g_head.pack(fill="x", padx=14, pady=(12, 6))
-
-            ctk.CTkLabel(
-                g_head,
-                text=(
-                    f"Group {g_idx + 1}  •  {len(group.entries)} copies  •  "
-                    f"{format_size(group.size)} each  •  SHA-256: {group.file_hash[:10]}…"
-                ),
-                font=font(12, "bold"),
-                text_color=TEXT_PRIMARY,
-                anchor="w",
-            ).pack(side="left")
-
-            warn_lbl = ctk.CTkLabel(
-                g_head,
-                text="No copy of this file will remain" if group.all_marked_delete else "",
-                font=font(12, "bold"),
-                text_color=DANGER,
-            )
-            warn_lbl.pack(side="right")
-            self._group_warnings[g_idx] = warn_lbl
-
-            # Entries
-            for e_idx, entry in enumerate(group.entries):
-                self._render_entry_row(card, g_idx, e_idx, entry)
-
-            ctk.CTkFrame(card, fg_color="transparent", height=6).pack()
-
-        self._update_summary_state()
-
-    def _render_entry_row(
-        self,
-        parent: ctk.CTkBaseClass,
-        g_idx: int,
-        e_idx: int,
-        entry: FileEntry,
-    ) -> None:
-        row = ctk.CTkFrame(
-            parent,
-            fg_color=BG_MAIN,
-            corner_radius=8,
+        card = ctk.CTkFrame(
+            self._summary_area,
+            fg_color=BG_CARD,
+            corner_radius=14,
             border_width=1,
             border_color=BORDER,
+            width=460,
+            height=210,
         )
-        row.pack(fill="x", padx=12, pady=4)
-
-        # Thumbnail or file-type badge
-        thumb = self._make_preview_widget(row, entry.path)
-        thumb.pack(side="left", padx=(10, 12), pady=8)
-
-        info_col = ctk.CTkFrame(row, fg_color="transparent")
-        info_col.pack(side="left", fill="x", expand=True, pady=8)
+        card.pack_propagate(False)
+        card.place(relx=0.5, rely=0.5, anchor="center")
 
         ctk.CTkLabel(
-            info_col,
-            text=str(entry.path),
-            font=font(12, "bold"),
-            text_color=TEXT_PRIMARY,
-            anchor="w",
-            wraplength=560,
-            justify="left",
-        ).pack(fill="x")
-
-        ctk.CTkLabel(
-            info_col,
-            text=f"Modified: {format_date(entry.modified_ts)}   •   Size: {format_size(entry.size)}",
-            font=font(11),
-            text_color=TEXT_SECONDARY,
-            anchor="w",
-        ).pack(fill="x", pady=(2, 0))
-
-        btn = ctk.CTkButton(
-            row,
-            text="Keep" if entry.keep else "Delete",
-            width=86,
-            height=30,
-            corner_radius=8,
-            font=font(12, "bold"),
-            command=lambda gi=g_idx, ei=e_idx: self._toggle_entry(gi, ei),
-        )
-        self._style_toggle_button(btn, entry.keep)
-        btn.pack(side="right", padx=12)
-        self._entry_buttons[(g_idx, e_idx)] = btn
-
-    def _make_preview_widget(self, parent: ctk.CTkBaseClass, path: Path) -> ctk.CTkBaseClass:
-        if path.suffix.lower() in IMAGE_EXTS:
-            try:
-                with Image.open(path) as img:
-                    img = ImageOps.exif_transpose(img)
-                    img.thumbnail((44, 44))
-                    ctk_img = ctk.CTkImage(light_image=img.copy(), size=(44, 44))
-                    self._thumb_refs.append(ctk_img)
-                    return ctk.CTkLabel(parent, text="", image=ctk_img, width=44, height=44)
-            except Exception:  # noqa: BLE001
-                pass
-
-        category = categorize_file(path)
-        badge_text, badge_color = BADGE_MAP.get(category, ("FILE", TEXT_SECONDARY))
-        return ctk.CTkLabel(
-            parent,
-            text=badge_text,
+            card,
+            text="❐",
             width=44,
             height=44,
-            corner_radius=8,
-            fg_color=BG_CARD,
-            text_color=badge_color,
-            font=font(11, "bold"),
-        )
+            corner_radius=12,
+            fg_color=ACCENT_SOFT,
+            text_color=ACCENT,
+            font=font(20, "bold"),
+        ).pack(pady=(22, 10))
 
-    def _style_toggle_button(self, btn: ctk.CTkButton, keep: bool) -> None:
-        if keep:
-            btn.configure(
-                text="Keep",
-                fg_color=SUCCESS_SOFT,
-                hover_color="#D4F4DD",
-                border_width=1,
-                border_color=SUCCESS,
-                text_color="#1B7A34",
-            )
-        else:
-            btn.configure(
-                text="Delete",
-                fg_color=DANGER_SOFT,
-                hover_color="#FAD2D0",
-                border_width=1,
-                border_color=DANGER,
-                text_color=DANGER,
-            )
+        ctk.CTkLabel(
+            card,
+            text=f"{group_count} Duplicate {group_word} Found",
+            font=font(17, "bold"),
+            text_color=TEXT_PRIMARY,
+        ).pack()
 
-    def _toggle_entry(self, g_idx: int, e_idx: int) -> None:
-        group = self._groups[g_idx]
-        entry = group.entries[e_idx]
-        entry.keep = not entry.keep
+        ctk.CTkLabel(
+            card,
+            text=(
+                f"{format_size(total_recoverable)} can be freed  •  "
+                f"{delete_count} {file_word} selected for deletion"
+            ),
+            font=font(12),
+            text_color=TEXT_SECONDARY,
+        ).pack(pady=(4, 16))
 
-        btn = self._entry_buttons.get((g_idx, e_idx))
-        if btn is not None:
-            self._style_toggle_button(btn, entry.keep)
-
-        warn_lbl = self._group_warnings.get(g_idx)
-        if warn_lbl is not None:
-            warn_lbl.configure(
-                text="No copy of this file will remain" if group.all_marked_delete else ""
-            )
+        ctk.CTkButton(
+            card,
+            text="Open Review Window",
+            width=200,
+            height=36,
+            corner_radius=10,
+            fg_color=ACCENT,
+            hover_color=ACCENT_HOVER,
+            text_color="#FFFFFF",
+            font=font(13, "bold"),
+            command=self.open_review_window,
+        ).pack()
 
         self._update_summary_state()
 

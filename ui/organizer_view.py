@@ -19,6 +19,7 @@ from core.organizer import (
 from core.settings import SettingsManager
 from ui.folder_tree import FolderTreeSelector
 from ui.modals import GuideModal
+from ui.perf import bind_smooth_mousewheel
 from ui.theme import (
     ACCENT,
     ACCENT_HOVER,
@@ -33,7 +34,7 @@ from ui.theme import (
     font,
 )
 
-MAX_PREVIEW_ROWS = 250
+MAX_PREVIEW_ROWS = 100
 
 
 class OrganizerView(ctk.CTkFrame):
@@ -280,6 +281,7 @@ class OrganizerView(ctk.CTkFrame):
 
         self._table_scroll = ctk.CTkScrollableFrame(table_card, fg_color=BG_MAIN)
         self._table_scroll.pack(fill="both", expand=True, padx=6, pady=(0, 8))
+        bind_smooth_mousewheel(self._table_scroll)
         self._show_empty_table("Select folders and a destination, then click 'Preview'.")
 
     def _on_folders_changed(self, roots: list[str], checked: list[str]) -> None:
@@ -350,6 +352,16 @@ class OrganizerView(ctk.CTkFrame):
             self._status_label.configure(text="Preview complete: 0 files.")
             return
 
+        total_files = len(self._plan)
+        if total_files > MAX_PREVIEW_ROWS:
+            ctk.CTkLabel(
+                self._table_scroll,
+                text=f"Showing first {MAX_PREVIEW_ROWS} of {total_files} files",
+                font=font(12, "bold"),
+                text_color=ACCENT,
+                anchor="w",
+            ).pack(fill="x", padx=10, pady=(4, 8))
+
         display_items = self._plan[:MAX_PREVIEW_ROWS]
         for idx, item in enumerate(display_items):
             bg = BG_CARD if idx % 2 == 1 else BG_MAIN
@@ -383,18 +395,9 @@ class OrganizerView(ctk.CTkFrame):
                 anchor="w",
             ).grid(row=0, column=2, padx=10, pady=5, sticky="ew")
 
-        if len(self._plan) > MAX_PREVIEW_ROWS:
-            remaining = len(self._plan) - MAX_PREVIEW_ROWS
-            ctk.CTkLabel(
-                self._table_scroll,
-                text=f"... and {remaining} more file(s) ready to organize.",
-                font=font(11, "italic"),
-                text_color=TEXT_SECONDARY,
-            ).pack(pady=8)
-
         self._start_btn.configure(state="normal")
         self._status_label.configure(
-            text=f"Preview ready: {len(self._plan)} file(s). Click 'Start Organize'."
+            text=f"Preview ready: {total_files} file(s). Click 'Start Organize'."
         )
 
     def _start_organize(self) -> None:
