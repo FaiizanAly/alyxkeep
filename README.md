@@ -1,15 +1,19 @@
 <div align="center">
 
-<img src="logo/alyxkeep_logo.png" alt="alyxkeep logo" width="96" />
+<img src="https://capsule-render.vercel.app/api?type=waving&color=0:0071E3,100:34AADC&height=140&section=header&text=alyxkeep&fontSize=46&fontColor=ffffff&animation=fadeIn&fontAlignY=38" alt="alyxkeep banner" width="100%" />
 
-# alyxkeep
+<img src="logo/alyxkeep_logo.png" alt="alyxkeep logo" width="92" />
 
-**A fast, 100% offline desktop utility for Windows to find exact duplicate files and organize cluttered folders safely.**
+<br />
 
-![Python](https://img.shields.io/badge/Python-3.10%2B-0071E3?style=flat-square)
-![CustomTkinter](https://img.shields.io/badge/UI-CustomTkinter-0071E3?style=flat-square)
+<img src="https://readme-typing-svg.demolab.com?font=Segoe+UI&weight=600&size=18&duration=3000&pause=1000&color=0071E3&center=true&vCenter=true&width=650&lines=100%25+Offline+Duplicate+Finder+%26+Smart+File+Organizer;Find+Exact+Duplicates+by+Content+Regardless+of+Filename;Clean%2C+Fast+%26+Private+Desktop+Utility+for+Windows" alt="Typing SVG" />
+
+<br />
+
 ![Windows 11](https://img.shields.io/badge/Windows%2011-Supported-0071E3?style=flat-square)
 ![Offline](https://img.shields.io/badge/100%25%20Offline-Zero%20Uploads-34C759?style=flat-square)
+![Python](https://img.shields.io/badge/Python-3.10%2B-0071E3?style=flat-square)
+![CustomTkinter](https://img.shields.io/badge/UI-CustomTkinter-0071E3?style=flat-square)
 ![Version](https://img.shields.io/badge/Release-v1.0.0-1D1D1F?style=flat-square)
 
 <p align="center">
@@ -22,65 +26,65 @@
 
 ---
 
-## ✨ What is alyxkeep?
+## ✨ Key Features
 
-Photos, videos, and documents easily pile up across messy folders over time. **alyxkeep** is a lightweight Windows desktop utility that scans only the folders you select to solve two everyday problems—with zero cloud uploads:
-
-1. **Find & Clean Exact Duplicates** — Detect identical files even if they were renamed across different folders.
-2. **Auto-Organize Messy Folders** — Sort scattered files by file type with a mandatory preview and one-click undo.
-
----
-
-## 🚀 Key Features
-
-- 🔍 **Content-Based Duplicate Finder:** Uses a 3-stage pipeline (**Exact File Size → 64 KB Partial SHA-256 → Full SHA-256**) to detect identical files regardless of filename or folder location.
-- 🖼️ **Dedicated Grid Review Window:** Opens a responsive, macOS-inspired multi-column thumbnail grid (`64x64` async previews) with group-level and individual checkboxes, auto-select presets (`Keep Oldest`, `Keep Newest`, `Keep Shortest Path`), and live recoverable space tracking.
-- 🗂️ **Smart File Organizer:** Sorts cluttered directories into `Photos`, `Videos`, `Documents`, `Audio`, `Archives`, and `Others` with a mandatory `Preview` table, `Copy` or `Move` modes, collision-safe auto-renaming (`file_1.jpg`), and one-click JSON `Undo`.
-- 🛡️ **Privacy & Safety First:** 100% local on-device execution (zero internet or cloud uploads), default Recycle Bin deletion (`send2trash`), last-copy protection warning, and 2-step `Force Delete` confirmation.
-- ✨ **Minimal Apple-Inspired Light UI:** Clean, distraction-free interface built with CustomTkinter and Pillow.
+| Feature | How It Helps |
+| :--- | :--- |
+| 🔍 **Content-Based Duplicate Finder** | Detects exact byte-for-byte duplicates using a 3-stage pipeline (**File Size → 64 KB Partial SHA-256 → Full SHA-256**), even when files are renamed across different folders. |
+| 🖼️ **macOS-Style Grid Review Window** | Opens a dedicated, lag-free multi-column thumbnail grid (`64x64` async previews) with group-level & individual checkboxes, quick presets (`Keep Oldest`, `Keep Newest`, `Keep Shortest Path`), and live freed-space tracking. |
+| 🗂️ **Smart File Organizer** | Automatically sorts messy folders into `Photos`, `Videos`, `Documents`, `Audio`, `Archives`, and `Others` with a mandatory `Preview` table, `Copy` or `Move` modes, collision-safe renaming (`photo_1.jpg`), and one-click JSON `Undo`. |
+| 🛡️ **100% Offline & Safe** | Zero cloud uploads or telemetry. Deletes safely to the Windows Recycle Bin (`send2trash`), warns before deleting the last copy, and requires typing `DELETE` for permanent removal. |
 
 ---
 
-## ⚡ Quick Start — Option 1: Windows `.exe` (No Python Required)
+## 🚀 How to Run
 
-1. [**Click here to download `alyxkeep-v1.0.0-windows.zip`**](https://github.com/FaiizanAly/alyxkeep/releases/download/v1.0.0/alyxkeep-v1.0.0-windows.zip) directly (or browse all builds on the [**Releases**](https://github.com/FaiizanAly/alyxkeep/releases) page).
-2. Extract the `.zip` archive to any folder on your PC.
-3. Double-click **`alyxkeep.exe`** to launch the app immediately.
+### 🖥️ Option A: For Normal Users (No Python Required — Recommended)
 
-> **Note:** For new open-source builds, Windows SmartScreen may show *"Windows protected your PC"*. Click **More info → Run anyway** to proceed.
+1. Click the [**Download for Windows (`alyxkeep-v1.0.0-windows.zip`)**](https://github.com/FaiizanAly/alyxkeep/releases/download/v1.0.0/alyxkeep-v1.0.0-windows.zip) button above.
+2. Right-click the downloaded `.zip` file → **Extract All...** to any folder on your PC.
+3. Open the extracted `alyxkeep` folder and double-click **`alyxkeep.exe`**.
+
+> **Note:** If Windows SmartScreen shows a prompt on first launch (*"Windows protected your PC"*), click **More info → Run anyway**.
 
 ---
 
-## 🛠️ Developer Setup — Option 2: Run from Source / Build `.exe`
-
-Run **alyxkeep** directly from source on Windows 11:
+### 🐍 Option B: For Python Users (Run from Source Code)
 
 ```bash
 git clone https://github.com/FaiizanAly/alyxkeep.git
 cd alyxkeep
-python -m venv .venv
-.venv\Scripts\activate
 python -m pip install -r requirements.txt
 python main.py
 ```
 
-To build the standalone Windows executable (`dist\alyxkeep\alyxkeep.exe`):
+---
 
+<details>
+<summary>🛠️ <b>Developer Setup, Build `.exe` & Architecture</b></summary>
+
+<br />
+
+#### 1. Virtual Environment & Unit Tests
+```bash
+python -m venv .venv
+.venv\Scripts\activate
+python -m pip install -r requirements.txt
+python -m unittest discover -s tests
+```
+
+#### 2. Build Standalone Windows `.exe`
 ```bash
 python -m pip install pyinstaller
 python -m PyInstaller --noconfirm --noconsole --windowed --name "alyxkeep" --icon="logo\alyxkeep.ico" --add-data "logo;logo" --collect-all customtkinter main.py
 ```
+*(Or simply double-click `build_exe.bat` to generate `dist\alyxkeep\alyxkeep.exe` automatically.)*
 
-*(You can also double-click `build_exe.bat` to automate the virtual environment setup and PyInstaller build.)*
-
----
-
-## 📁 Project Architecture
-
+#### 3. Project Architecture
 ```text
 alyxkeep/
 ├── main.py                        # Entry point & Windows AppUserModelID setup
-├── utils.py                       # Resource path resolver (PyInstaller-safe) & window icon helper
+├── utils.py                       # PyInstaller-safe resource resolver & window icon helper
 ├── build_exe.bat                  # One-click Windows PyInstaller build script
 ├── setup_and_run.bat              # One-click venv setup & launch script
 ├── requirements.txt               # Dependencies (customtkinter, Pillow, send2trash)
@@ -104,12 +108,14 @@ alyxkeep/
     └── test_core.py               # Unit tests for core deduplicator, organizer & settings
 ```
 
----
+</details>
 
 <details>
-<summary>👨‍💻 Developer & Credits</summary>
+<summary>👨‍💻 <b>Developer & Credits</b></summary>
 
-Created by **Faizan Ali** (`alyxfai`)
+<br />
+
+Created with ❤️ by **Faizan Ali** (`alyxfai`)
 
 - **GitHub:** [github.com/FaiizanAly](https://github.com/FaiizanAly)
 - **LinkedIn:** [linkedin.com/in/faiizanaly](https://www.linkedin.com/in/faiizanaly/)
@@ -117,3 +123,9 @@ Created by **Faizan Ali** (`alyxfai`)
 - **X (Twitter):** [x.com/faiizanaly](https://x.com/faiizanaly)
 
 </details>
+
+<div align="center">
+
+<img src="https://capsule-render.vercel.app/api?type=waving&color=0:0071E3,100:34AADC&height=90&section=footer" alt="alyxkeep footer" width="100%" />
+
+</div>
